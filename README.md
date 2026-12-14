@@ -86,26 +86,39 @@ node cli.js C:\path\to\any\project
 ### Step 1: Deploy to the Web (Free in 2 Minutes)
 The project comes pre-configured with `vercel.json`, `robots.txt`, `sitemap.xml`, and Google Structured Data.
 
-#### Method A: Deploy via Vercel CLI (Instant)
-In your terminal inside the project directory, run:
-```bash
-npx vercel
-```
-1. Accept defaults by pressing **Enter**.
-2. Within 60 seconds, you will receive your live public URL:
-   `https://your-project.vercel.app`
+- **GitHub Repository**: [github.com/kaustubhbendre/runtime3d](https://github.com/kaustubhbendre/runtime3d)
+- **Vercel Team Project**: [vercel.com/kaustubhbendre0-4866s-projects](https://vercel.com/kaustubhbendre0-4866s-projects)
 
-#### Method B: Deploy via GitHub & Vercel
-1. Create a GitHub repository and push your project:
-   ```bash
-   git init
-   git add .
-   git commit -m "feat: Runtime3D platform"
-   git remote add origin https://github.com/YOUR_USERNAME/runtime3d.git
-   git push -u origin main
-   ```
-2. Log into [vercel.com](https://vercel.com) using your GitHub account.
-3. Click **Add New Project** ➔ Select your `runtime3d` repo ➔ Click **Deploy**.
+---
+
+## 7. Enterprise-Grade Security Architecture (NIST SP 800-207)
+
+Runtime3D is hardened to enterprise financial/health compliance standards:
+1. **Cryptographic Protection (Zero Plaintext Storage)**:
+   - User credentials are protected using salted **PBKDF2** with **SHA-512**, **100,000 iterations**, and unique 16-byte cryptographically secure random salts.
+   - Password verification utilizes `crypto.timingSafeEqual` to eliminate timing side-channel attacks.
+2. **Anti-Brute-Force Adaptive Rate Limiting**:
+   - Automated credential stuffing and dictionary attacks are blocked via an in-memory sliding-window token bucket per IP address (returning HTTP 429 when limits are reached).
+3. **OWASP Top 10 Injection & XSS Shield**:
+   - Incoming inputs are sanitized to strip script tags and prevent prototype pollution.
+   - Strict Content Security Policy (CSP), `X-Frame-Options: DENY` (anti-clickjacking), `X-Content-Type-Options: nosniff` (anti-MIME sniffing), and `Referrer-Policy: strict-origin-when-cross-origin`.
+4. **Transport Layer Security & HSTS Preload**:
+   - Full TLS 1.3 encryption with HTTP Strict Transport Security (`max-age=63072000; includeSubDomains; preload`).
+5. **Serverless Ephemeral Sandboxing**:
+   - Root filesystem is mounted read-only (`EROFS`); dynamic state changes route through sandboxed `/tmp/data` workspaces to prevent persistent filesystem tampering.
+
+---
+
+## 8. Custom Domain & Free Auto-Renewing SSL Guide
+
+To point your own brand domain (e.g. `runtime3d.com` or `architect3d.dev`):
+1. Register your domain at any registrar (Namecheap, GoDaddy, Cloudflare, Squarespace).
+2. Go to **Vercel Dashboard** > **runtime3d** > **Settings** > **Domains**.
+3. Enter your custom domain and click **Add**.
+4. Configure DNS records at your registrar:
+   - **A Record**: Name `@`, Value `76.76.21.21`
+   - **CNAME Record**: Name `www`, Value `cname.vercel-dns.com`
+5. Vercel automatically generates and provisions a free Let's Encrypt SSL/TLS certificate within minutes!
 
 ---
 
