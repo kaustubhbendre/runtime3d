@@ -86,7 +86,9 @@ node cli.js C:\path\to\any\project
 ### Step 1: Deploy to the Web (Free in 2 Minutes)
 The project comes pre-configured with `vercel.json`, `robots.txt`, `sitemap.xml`, and Google Structured Data.
 
+- **Live App (Vercel)**: [runtime3d.vercel.app](https://runtime3d.vercel.app)
 - **GitHub Repository**: [github.com/kaustubhbendre/runtime3d](https://github.com/kaustubhbendre/runtime3d)
+- **GitHub Pages Static Preview**: [kaustubhbendre.github.io/runtime3d](https://kaustubhbendre.github.io/runtime3d/) *(enable in GitHub **Settings → Pages → Source: GitHub Actions**)*
 - **Vercel Team Project**: [vercel.com/kaustubhbendre0-4866s-projects](https://vercel.com/kaustubhbendre0-4866s-projects)
 
 ---

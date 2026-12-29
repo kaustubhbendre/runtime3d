@@ -44,7 +44,7 @@
   }
   </script>
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="alternate icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a101f' stroke='%231e293b' stroke-width='2'/%3E%3Cpolygon points='32,10 52,21 32,32 12,21' fill='%2338bdf8' fill-opacity='0.3' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Cpolygon points='12,21 32,32 32,54 12,43' fill='%238b5cf6' fill-opacity='0.2' stroke='%238b5cf6' stroke-width='2'/%3E%3Cpolygon points='32,32 52,21 52,43 32,54' fill='%2306b6d4' fill-opacity='0.2' stroke='%2306b6d4' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%2322d3ee'/%3E%3C/svg%3E">
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2019,6 +2019,24 @@ CREATE POLICY "Auth users can view all" ON transactions FOR SELECT USING (auth.r
           body: JSON.stringify(payload)
         });
 
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (!contentType.includes('application/json')) {
+          if (window.location.hostname.endsWith('github.io') || res.status === 404 || res.status === 405) {
+            currentUser = {
+              username: username || 'demo_user',
+              email: email || `${username}@runtime3d.io`,
+              role: (isLogin && username === 'system_admin') ? 'Admin' : (role || 'Architect')
+            };
+            localStorage.setItem('runtime3d_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+            showToast(`Signed in offline demo mode as ${currentUser.username}!`, 'success');
+            logHud(`Offline demo session started for ${currentUser.username}`);
+            return;
+          }
+          throw new Error('Backend API did not return JSON. Please verify the API deployment.');
+        }
+
         const data = await res.json();
         if (!res.ok || !data.success) {
           throw new Error(data.error || 'Authentication failed.');
@@ -2034,8 +2052,9 @@ CREATE POLICY "Auth users can view all" ON transactions FOR SELECT USING (auth.r
         showToast(isLogin ? `Welcome back, ${currentUser.username}!` : `Account registered! Welcome, ${currentUser.username}!`, 'success');
         logHud(`User authenticated: ${currentUser.username} (${currentUser.role})`);
       } catch (err) {
-        // Fallback for static client execution without running server.js
-        if (window.location.protocol === 'file:' && (err.message.includes('fetch') || err.message.includes('Failed to fetch'))) {
+        // Fallback for static client execution without running server.js (file:// or GitHub Pages)
+        const isStaticHost = window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io');
+        if (isStaticHost && (err.message.includes('fetch') || err.message.includes('Failed to fetch'))) {
           currentUser = {
             username: username || 'demo_user',
             email: email || `${username}@domain.com`,

@@ -24,9 +24,21 @@ const ALLOWED_PUBLIC_ROLES = new Set([
   'Viewer'
 ]);
 
-// Ensure directories exist
-if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+// Ensure writable directories exist (skip public/ on read-only serverless runtimes)
+if (!process.env.VERCEL && !fs.existsSync(PUBLIC_DIR)) {
+  try {
+    fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+  } catch (e) {
+    console.error('Error creating public directory:', e.message);
+  }
+}
+if (!fs.existsSync(DATA_DIR)) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch (e) {
+    console.error('Error creating data directory:', e.message);
+  }
+}
 
 // Copy seed database to /tmp or custom data dir if missing
 if (!fs.existsSync(DB_FILE) && fs.existsSync(SEED_DB_FILE) && DB_FILE !== SEED_DB_FILE) {
@@ -162,6 +174,17 @@ const SECURITY_HEADERS = {
 };
 
 // Initialize database file if missing
+function loadSeedDbFallback() {
+  try {
+    if (fs.existsSync(SEED_DB_FILE)) {
+      return JSON.parse(fs.readFileSync(SEED_DB_FILE, 'utf8'));
+    }
+  } catch (err) {
+    console.error('Error reading seed db.json:', err.message);
+  }
+  return { users: [], history: [], auditLogs: [] };
+}
+
 function loadDb() {
   try {
     if (fs.existsSync(DB_FILE)) {
@@ -170,7 +193,7 @@ function loadDb() {
   } catch (err) {
     console.error('Error reading db.json:', err.message);
   }
-  return { users: [], history: [], auditLogs: [] };
+  return loadSeedDbFallback();
 }
 
 function saveDb(data) {
@@ -306,6 +329,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ================= API ROUTES =================
+
+  // 0. Health Check
+  if (req.method === 'GET' && pathname === '/api/health') {
+    return sendJson(res, 200, {
+      success: true,
+      status: 'ok',
+      runtime: process.env.VERCEL ? 'vercel' : 'node',
+      timestamp: new Date().toISOString()
+    });
+  }
 
   // 1. User Registration (with Validation, Role Whitelist & Rate Limiting)
   if (req.method === 'POST' && pathname === '/api/auth/register') {
