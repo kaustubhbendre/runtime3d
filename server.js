@@ -265,6 +265,27 @@ function analyzeProjectDirectory(targetDir) {
 }
 
 function parseJsonBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return Promise.resolve(req.body);
+  }
+  if (Buffer.isBuffer(req.body)) {
+    try {
+      return Promise.resolve(req.body.length ? JSON.parse(req.body.toString('utf8')) : {});
+    } catch (err) {
+      const parseErr = new Error('Invalid JSON request payload.');
+      parseErr.statusCode = 400;
+      return Promise.reject(parseErr);
+    }
+  }
+  if (typeof req.body === 'string' && req.body.length > 0) {
+    try {
+      return Promise.resolve(JSON.parse(req.body));
+    } catch (err) {
+      const parseErr = new Error('Invalid JSON request payload.');
+      parseErr.statusCode = 400;
+      return Promise.reject(parseErr);
+    }
+  }
   return new Promise((resolve, reject) => {
     let body = '';
     let size = 0;
