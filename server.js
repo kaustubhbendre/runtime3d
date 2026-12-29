@@ -332,8 +332,9 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
-const server = http.createServer(async (req, res) => {
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+async function handleRequest(req, res, overrideUrl = null) {
+  const effectiveUrl = overrideUrl || req.url || '/';
+  const parsedUrl = new URL(effectiveUrl, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
   const clientIp = (req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '127.0.0.1').split(',')[0].trim();
 
@@ -656,7 +657,17 @@ const server = http.createServer(async (req, res) => {
     if (err || !stats.isFile()) {
       // Fall back to SPA index only for non-traversal UI routes
       if (pathname.startsWith('/api/')) {
-        return sendJson(res, 404, { success: false, error: 'API route not found.', path: pathname });
+        return sendJson(res, 404, {
+          success: false,
+          error: 'API route not found.',
+          path: pathname,
+          meta: {
+            queryKeys: Object.keys(req.query || {}),
+            hasRouteMatches: Boolean(req.headers['x-now-route-matches']),
+            hasOrigUrl: Boolean(req.headers['x-vercel-original-url'] || req.headers['x-invoke-path']),
+            rawUrl: String(req.url || '')
+          }
+        });
       }
       filePath = path.join(PUBLIC_DIR, 'index.html');
     }
@@ -674,7 +685,13 @@ const server = http.createServer(async (req, res) => {
       res.end(content);
     });
   });
+}
+
+const server = http.createServer((req, res) => {
+  handleRequest(req, res);
 });
+
+server.handleRequest = handleRequest;
 
 let currentPort = Number(PORT);
 
