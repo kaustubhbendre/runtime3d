@@ -333,7 +333,23 @@ function sendJson(res, statusCode, data) {
 }
 
 async function handleRequest(req, res, overrideUrl = null) {
-  const effectiveUrl = overrideUrl || req.url || '/';
+  let effectiveUrl = overrideUrl || req.url || '/';
+  // Resolve Vercel rewritten path (/api/index.js?__path=...) directly inside handleRequest
+  try {
+    const preParsed = new URL(effectiveUrl, `http://${req.headers.host || 'localhost'}`);
+    const forwardedPath = preParsed.searchParams.get('__path');
+    if (forwardedPath !== null && forwardedPath !== '') {
+      preParsed.searchParams.delete('__path');
+      const cleaned = decodeURIComponent(forwardedPath)
+        .split('?')[0]
+        .replace(/^\/?(?:api\/)+/, '')
+        .replace(/^\/+/, '');
+      const remainingQuery = preParsed.searchParams.toString();
+      effectiveUrl = `/api/${cleaned}` + (remainingQuery ? `?${remainingQuery}` : '');
+    }
+  } catch (e) {
+    // Keep effectiveUrl on parse failure
+  }
   const parsedUrl = new URL(effectiveUrl, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
   const clientIp = (req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '127.0.0.1').split(',')[0].trim();
@@ -657,17 +673,7 @@ async function handleRequest(req, res, overrideUrl = null) {
     if (err || !stats.isFile()) {
       // Fall back to SPA index only for non-traversal UI routes
       if (pathname.startsWith('/api/')) {
-        return sendJson(res, 404, {
-          success: false,
-          error: 'API route not found.',
-          path: pathname,
-          meta: {
-            queryKeys: Object.keys(req.query || {}),
-            hasRouteMatches: Boolean(req.headers['x-now-route-matches']),
-            hasOrigUrl: Boolean(req.headers['x-vercel-original-url'] || req.headers['x-invoke-path']),
-            rawUrl: String(req.url || '')
-          }
-        });
+        return sendJson(res, 404, { success: false, error: 'API route not found.' });
       }
       filePath = path.join(PUBLIC_DIR, 'index.html');
     }
