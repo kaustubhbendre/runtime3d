@@ -6,11 +6,9 @@ module.exports = (req, res) => {
     const forwardedPath = parsed.searchParams.get('__path');
     if (forwardedPath !== null) {
       parsed.searchParams.delete('__path');
-      const normalized = forwardedPath.startsWith('/api/')
-        ? forwardedPath
-        : '/api/' + forwardedPath.replace(/^\/+/, '');
+      const cleaned = decodeURIComponent(forwardedPath).replace(/^\/?(?:api\/)+/, '').replace(/^\/+/, '');
       const remainingQuery = parsed.searchParams.toString();
-      req.url = normalized + (remainingQuery ? `?${remainingQuery}` : '');
+      req.url = `/api/${cleaned}` + (remainingQuery ? `?${remainingQuery}` : '');
     } else if (req.url && req.url.startsWith('/api/index')) {
       const originalUrl = req.headers['x-vercel-original-url'];
       if (originalUrl && originalUrl.startsWith('/api/') && !originalUrl.startsWith('/api/index')) {

@@ -656,7 +656,7 @@ const server = http.createServer(async (req, res) => {
     if (err || !stats.isFile()) {
       // Fall back to SPA index only for non-traversal UI routes
       if (pathname.startsWith('/api/')) {
-        return sendJson(res, 404, { success: false, error: 'API route not found.' });
+        return sendJson(res, 404, { success: false, error: 'API route not found.', path: pathname });
       }
       filePath = path.join(PUBLIC_DIR, 'index.html');
     }
